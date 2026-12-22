@@ -66,18 +66,12 @@ for version in "${versions[@]}"; do
       srcSha256=""
       pgroutingGitHash="$(git ls-remote https://github.com/pgrouting/pgrouting.git heads/${pgroutingVersion} | awk '{ print $1}')"
     else
-      ourVersions="$(grep -E "^$pgroutingVersion[.]" <<<"$allVersions")"
-      fullVersion=
-      for tryVersion in $ourVersions; do
-        if srcSha256="$(curl -fsSL --retry 3 "https://github.com/pgRouting/pgrouting/archive/v${tryVersion}.tar.gz" | sha256sum | awk '{ print $1 }')" && [ -n "$srcSha256" ]; then
-          fullVersion="$tryVersion"
-          break
-        fi
-      done
+      fullVersion="$(grep -m1 -E "^$pgroutingVersion[.]" <<<"$allVersions" || true)"
       if [ -z "$fullVersion" ]; then
         echo >&2 "error: failed to find pgrouting full version for '$version'"
         exit 1
       fi
+      srcSha256="$(curl -fsSL --retry 3 "https://github.com/pgRouting/pgrouting/archive/v${fullVersion}.tar.gz" | sha256sum | awk '{ print $1 }')"
       # Overwrite pgroutingVersion
       pgroutingVersion="$fullVersion"
       pgroutingGitHash=""
